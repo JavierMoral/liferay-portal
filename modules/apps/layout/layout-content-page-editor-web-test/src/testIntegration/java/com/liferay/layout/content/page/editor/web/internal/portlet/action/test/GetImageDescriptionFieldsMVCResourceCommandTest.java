@@ -228,8 +228,8 @@ public class GetImageDescriptionFieldsMVCResourceCommandTest {
 			_getImageDescriptionFieldsJSONArray(
 				SetUtil.fromArray(GetterUtil.getLong(values.get("file")))));
 
-		Assert.assertTrue(cmsKeys.contains("ObjectField_title"));
 		Assert.assertFalse(cmsKeys.contains("FileEntry_title"));
+		Assert.assertTrue(cmsKeys.contains("ObjectField_title"));
 	}
 
 	@Test
