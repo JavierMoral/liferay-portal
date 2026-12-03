@@ -64,6 +64,7 @@ import jakarta.ws.rs.core.MultivaluedMap;
 import java.io.IOException;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.function.Function;
 
 import org.osgi.service.component.annotations.Component;
@@ -139,6 +140,13 @@ public class ResourceFileResourceImpl
 			@Override
 			public Class<DLFileEntry> getModelClass() {
 				return DLFileEntry.class;
+			}
+
+			@Override
+			public List<String> getNestedFields() {
+				return List.of(
+					"fileURLReference.fileBase64", "fragmentSet",
+					"resourceFolder");
 			}
 
 			@Override

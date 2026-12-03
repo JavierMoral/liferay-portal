@@ -58,6 +58,7 @@ import com.liferay.portal.vulcan.util.SearchUtil;
 import jakarta.ws.rs.core.MultivaluedMap;
 
 import java.util.Collections;
+import java.util.List;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -110,6 +111,11 @@ public class FragmentResourceImpl
 			@Override
 			public Class<FragmentEntry> getModelClass() {
 				return FragmentEntry.class;
+			}
+
+			@Override
+			public List<String> getNestedFields() {
+				return List.of("fragmentSet", "thumbnailURLReference");
 			}
 
 			@Override

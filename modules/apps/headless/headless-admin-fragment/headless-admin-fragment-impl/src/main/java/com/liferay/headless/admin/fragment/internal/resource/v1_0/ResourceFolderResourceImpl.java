@@ -47,6 +47,7 @@ import com.liferay.portal.vulcan.util.SearchUtil;
 import jakarta.ws.rs.core.MultivaluedMap;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.function.Function;
 
 import org.osgi.service.component.annotations.Component;
@@ -120,6 +121,11 @@ public class ResourceFolderResourceImpl
 			@Override
 			public Class<DLFolder> getModelClass() {
 				return DLFolder.class;
+			}
+
+			@Override
+			public List<String> getNestedFields() {
+				return List.of("fragmentSet", "parentResourceFolder");
 			}
 
 			@Override
