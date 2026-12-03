@@ -6,8 +6,11 @@
 package com.liferay.headless.admin.fragment.internal.resource.v1_0;
 
 import com.liferay.depot.constants.DepotConstants;
+import com.liferay.exportimport.constants.ExportImportConstants;
+import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
 import com.liferay.fragment.constants.FragmentActionKeys;
 import com.liferay.fragment.constants.FragmentConstants;
+import com.liferay.fragment.constants.FragmentPortletKeys;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
 import com.liferay.fragment.service.FragmentCollectionService;
@@ -53,13 +56,15 @@ import org.osgi.service.component.annotations.ServiceScope;
 	properties = "OSGI-INF/liferay/rest/v1_0/fragment-set.properties",
 	property = {
 		"crud.entity.class.name=com.liferay.headless.admin.fragment.dto.v1_0.FragmentSet",
-		"crud.item.delegate=true"
+		"crud.item.delegate=true",
+		"export.import.vulcan.batch.engine.task.item.delegate=true"
 	},
 	scope = ServiceScope.PROTOTYPE, service = FragmentSetResource.class
 )
 public class FragmentSetResourceImpl
 	extends BaseFragmentSetResourceImpl
-	implements VulcanCRUDItemDelegate<FragmentSet> {
+	implements ExportImportVulcanBatchEngineTaskItemDelegate<FragmentSet>,
+			   VulcanCRUDItemDelegate<FragmentSet> {
 
 	@Override
 	public void deleteDesignLibraryFragmentSet(
@@ -127,6 +132,45 @@ public class FragmentSetResourceImpl
 	@Override
 	public EntityModel getEntityModel(MultivaluedMap multivaluedMap) {
 		return _entityModel;
+	}
+
+	@Override
+	public ExportImportDescriptor<FragmentCollection>
+		getExportImportDescriptor() {
+
+		return new ExportImportDescriptor<>() {
+
+			@Override
+			public String getKey() {
+				return FragmentSetResourceImpl.class.getName();
+			}
+
+			@Override
+			public String getLabelLanguageKey() {
+				return "fragment-sets";
+			}
+
+			@Override
+			public Class<FragmentCollection> getModelClass() {
+				return FragmentCollection.class;
+			}
+
+			@Override
+			public String getPortletId() {
+				return FragmentPortletKeys.FRAGMENT;
+			}
+
+			@Override
+			public Scope getScope() {
+				return Scope.SITE;
+			}
+
+			@Override
+			public String getSectionKey() {
+				return ExportImportConstants.SECTION_KEY_DESIGN;
+			}
+
+		};
 	}
 
 	@Override

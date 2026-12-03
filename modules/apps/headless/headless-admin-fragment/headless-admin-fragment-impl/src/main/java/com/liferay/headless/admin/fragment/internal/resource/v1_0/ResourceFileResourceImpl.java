@@ -12,8 +12,11 @@ import com.liferay.document.library.kernel.model.DLVersionNumberIncrease;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.document.library.kernel.service.DLFolderLocalService;
+import com.liferay.exportimport.constants.ExportImportConstants;
+import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
 import com.liferay.fragment.constants.FragmentActionKeys;
 import com.liferay.fragment.constants.FragmentConstants;
+import com.liferay.fragment.constants.FragmentPortletKeys;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
 import com.liferay.fragment.service.FragmentCollectionService;
@@ -28,6 +31,7 @@ import com.liferay.headless.admin.fragment.resource.v1_0.ResourceFileResource;
 import com.liferay.headless.admin.site.dto.v1_0.util.URLUtil;
 import com.liferay.headless.common.spi.util.GroupUtil;
 import com.liferay.petra.function.UnsafeConsumer;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.UserConstants;
 import com.liferay.portal.kernel.repository.model.FileEntry;
@@ -60,6 +64,7 @@ import jakarta.ws.rs.core.MultivaluedMap;
 import java.io.IOException;
 
 import java.util.Collections;
+import java.util.function.Function;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -70,9 +75,12 @@ import org.osgi.service.component.annotations.ServiceScope;
  */
 @Component(
 	properties = "OSGI-INF/liferay/rest/v1_0/resource-file.properties",
+	property = "export.import.vulcan.batch.engine.task.item.delegate=true",
 	scope = ServiceScope.PROTOTYPE, service = ResourceFileResource.class
 )
-public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
+public class ResourceFileResourceImpl
+	extends BaseResourceFileResourceImpl
+	implements ExportImportVulcanBatchEngineTaskItemDelegate<ResourceFile> {
 
 	@Override
 	public void deleteSiteResourceFile(
@@ -95,6 +103,60 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 	@Override
 	public EntityModel getEntityModel(MultivaluedMap multivaluedMap) {
 		return _entityModel;
+	}
+
+	@Override
+	public ExportImportDescriptor<DLFileEntry> getExportImportDescriptor() {
+		return new ExportImportDescriptor<>() {
+
+			@Override
+			public Function<DLFileEntry, Boolean> getApplicableModelFunction() {
+				return dlFileEntry -> {
+					try {
+						FragmentCollection fragmentCollection =
+							FragmentSetUtil.getFragmentCollection(
+								_dlFolderLocalService.fetchDLFolder(
+									dlFileEntry.getFolderId()));
+
+						return fragmentCollection != null;
+					}
+					catch (PortalException portalException) {
+						throw new RuntimeException(portalException);
+					}
+				};
+			}
+
+			@Override
+			public String getKey() {
+				return ResourceFileResourceImpl.class.getName();
+			}
+
+			@Override
+			public String getLabelLanguageKey() {
+				return "resource-files";
+			}
+
+			@Override
+			public Class<DLFileEntry> getModelClass() {
+				return DLFileEntry.class;
+			}
+
+			@Override
+			public String getPortletId() {
+				return FragmentPortletKeys.FRAGMENT;
+			}
+
+			@Override
+			public Scope getScope() {
+				return Scope.SITE;
+			}
+
+			@Override
+			public String getSectionKey() {
+				return ExportImportConstants.SECTION_KEY_DESIGN;
+			}
+
+		};
 	}
 
 	@Override
