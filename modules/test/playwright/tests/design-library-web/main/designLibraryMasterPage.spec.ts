@@ -393,7 +393,7 @@ test(
 
 test(
 	'Can delete a library master only when no page template uses it',
-	{tag: ['@LPD-108816', '@LPD-108817']},
+	{tag: ['@LPD-108816', '@LPD-108817', '@LPD-119210']},
 	async ({apiHelpers, designLibrariesPage, page}) => {
 
 		// Add a master page and a page template that uses it
@@ -440,6 +440,12 @@ test(
 			'Delete'
 		);
 
+		await page
+			.getByRole('alert')
+			.filter({hasText: `Delete design asset "${masterPageName}"?`})
+			.getByRole('button', {name: 'Delete'})
+			.click();
+
 		await waitForAlert(
 			page,
 			'Error:You cannot delete master pages that are used by a page, a page template, or a display page template.',
@@ -465,12 +471,7 @@ test(
 
 		await page.reload();
 
-		await designLibrariesPage.clickRowActionsMenuItem(
-			masterPageName,
-			'Delete'
-		);
-
-		await waitForAlert(page);
+		await designLibrariesPage.delete(masterPageName);
 
 		await expect(masterPageLink).toBeHidden();
 	}
