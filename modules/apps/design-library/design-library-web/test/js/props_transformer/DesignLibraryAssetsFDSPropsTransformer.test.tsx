@@ -5,6 +5,7 @@
 
 import '@testing-library/jest-dom';
 import {render, screen} from '@testing-library/react';
+import fetch from 'jest-fetch-mock';
 import React from 'react';
 
 import {TableCellContentType} from '../../../src/main/resources/META-INF/resources/js/constants';
@@ -12,10 +13,11 @@ import DesignLibraryAssetsFDSPropsTransformer from '../../../src/main/resources/
 
 const mockOpenModal = jest.fn();
 const mockOpenModuleModal = jest.fn();
+const mockOpenToast = jest.fn();
 
 jest.mock('frontend-js-components-web', () => ({
 	openModal: (...args: any[]) => mockOpenModal(...args),
-	openToast: jest.fn(),
+	openToast: (...args: any[]) => mockOpenToast(...args),
 }));
 
 jest.mock(
@@ -33,6 +35,25 @@ const BASE_PROPS = {
 	],
 	id: 'fds-design-library-resources',
 	items: [],
+	itemsActions: [
+		{
+			data: {
+				errorMessage: 'It is in use.',
+				id: 'delete',
+				method: 'delete',
+			},
+			href: '{actions.delete.href}',
+			icon: 'trash',
+			label: 'delete',
+			target: 'async',
+		},
+		{
+			data: {id: 'permissions'},
+			href: '{actions.permissions.href}',
+			label: 'permissions',
+			target: 'modal-permissions',
+		},
+	],
 } as any;
 
 const DELETABLE_ITEM = {
@@ -102,6 +123,14 @@ function getBulkAction(id: string) {
 
 	return (bulkActions as Array<any>).find(
 		(bulkAction) => bulkAction.data.id === id
+	);
+}
+
+function getItemAction(id: string) {
+	const {itemsActions} = DesignLibraryAssetsFDSPropsTransformer(BASE_PROPS);
+
+	return (itemsActions as Array<any>).find(
+		(itemAction) => itemAction.data.id === id
 	);
 }
 
@@ -438,5 +467,117 @@ describe('DesignLibraryAssetsFDSPropsTransformer', () => {
 				title: 'rename-foo',
 			},
 		});
+	});
+
+	it('removes the link and the target of the delete row action', () => {
+		const {href, target, ...deleteAction} = getItemAction('delete');
+
+		expect(href).toBeUndefined();
+		expect(target).toBeUndefined();
+		expect(deleteAction.data.id).toBe('delete');
+		expect(deleteAction.label).toBe('delete');
+	});
+
+	it('leaves the other row actions untouched', () => {
+		expect(getItemAction('permissions')).toEqual(
+			BASE_PROPS.itemsActions[1]
+		);
+	});
+
+	it('keeps the row actions undefined when there are none', () => {
+		expect(
+			DesignLibraryAssetsFDSPropsTransformer({
+				...BASE_PROPS,
+				itemsActions: undefined,
+			}).itemsActions
+		).toBeUndefined();
+	});
+
+	it('confirms the deletion of the design asset of a row', () => {
+		DesignLibraryAssetsFDSPropsTransformer(
+			BASE_PROPS
+		).onActionDropdownItemClick({
+			action: getItemAction('delete'),
+			event: {preventDefault: jest.fn()},
+			itemData: DELETABLE_ITEM,
+			loadData: jest.fn(),
+		});
+
+		expect(mockOpenModal).toHaveBeenCalledTimes(1);
+		expect(mockOpenModal.mock.calls[0][0].title).toBe(
+			'delete-design-asset-confirmation-title'
+		);
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('offers to cancel the deletion of the design asset of a row', () => {
+		DesignLibraryAssetsFDSPropsTransformer(
+			BASE_PROPS
+		).onActionDropdownItemClick({
+			action: getItemAction('delete'),
+			event: {preventDefault: jest.fn()},
+			itemData: DELETABLE_ITEM,
+			loadData: jest.fn(),
+		});
+
+		const [cancelButton] = mockOpenModal.mock.calls[0][0].buttons;
+
+		expect(cancelButton.type).toBe('cancel');
+		expect(fetch).not.toHaveBeenCalled();
+		expect(mockOpenToast).not.toHaveBeenCalled();
+	});
+
+	it('deletes the design asset of a row and reloads the list when the user confirms', async () => {
+		fetch.mockResponse('{}');
+
+		const loadData = jest.fn();
+
+		DesignLibraryAssetsFDSPropsTransformer(
+			BASE_PROPS
+		).onActionDropdownItemClick({
+			action: getItemAction('delete'),
+			event: {preventDefault: jest.fn()},
+			itemData: DELETABLE_ITEM,
+			loadData,
+		});
+
+		const [, deleteButton] = mockOpenModal.mock.calls[0][0].buttons;
+
+		await deleteButton.onClick({processClose: jest.fn()});
+
+		expect(fetch).toHaveBeenCalledWith(
+			DELETABLE_ITEM.actions.delete.href,
+			expect.objectContaining({method: 'DELETE'})
+		);
+		expect(mockOpenToast).toHaveBeenCalledWith({
+			message: 'x-was-successfully-deleted',
+			type: 'success',
+		});
+		expect(loadData).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows the error message of the delete row action when the deletion fails', async () => {
+		fetch.mockResponse('{}', {status: 409});
+
+		const loadData = jest.fn();
+
+		DesignLibraryAssetsFDSPropsTransformer(
+			BASE_PROPS
+		).onActionDropdownItemClick({
+			action: getItemAction('delete'),
+			event: {preventDefault: jest.fn()},
+			itemData: DELETABLE_ITEM,
+			loadData,
+		});
+
+		const [, deleteButton] = mockOpenModal.mock.calls[0][0].buttons;
+
+		await deleteButton.onClick({processClose: jest.fn()});
+
+		expect(mockOpenToast).toHaveBeenCalledWith({
+			message: 'It is in use.',
+			type: 'danger',
+		});
+		expect(loadData).not.toHaveBeenCalled();
 	});
 });

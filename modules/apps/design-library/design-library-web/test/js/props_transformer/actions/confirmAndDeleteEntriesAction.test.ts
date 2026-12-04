@@ -28,11 +28,15 @@ function buildItems(count: number) {
 	}));
 }
 
-async function confirmDeletion(items: ReturnType<typeof buildItems>) {
+async function confirmDeletion(
+	items: ReturnType<typeof buildItems>,
+	errorMessage?: string
+) {
 	const loadData = jest.fn();
 
 	confirmAndDeleteEntriesAction({
 		confirmationMessage: CONFIRMATION_MESSAGE,
+		errorMessage,
 		items,
 		loadData,
 	});
@@ -110,6 +114,17 @@ describe('confirmAndDeleteEntriesAction', () => {
 
 		expect(mockOpenToast).toHaveBeenCalledWith({
 			message: 'an-unexpected-error-occurred',
+			type: 'danger',
+		});
+	});
+
+	it('shows the given error message when every deletion fails', async () => {
+		fetch.mockResponse('{}', {status: 409});
+
+		await confirmDeletion(buildItems(1), 'It is in use.');
+
+		expect(mockOpenToast).toHaveBeenCalledWith({
+			message: 'It is in use.',
 			type: 'danger',
 		});
 	});
