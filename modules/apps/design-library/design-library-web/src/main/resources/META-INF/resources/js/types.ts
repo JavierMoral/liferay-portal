@@ -5,6 +5,7 @@
 
 export interface ActionItem {
 	data: {
+		errorMessage?: string;
 		id: string;
 		module?: string;
 		moduleProps?: Record<string, unknown>;

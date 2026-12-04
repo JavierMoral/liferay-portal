@@ -18,10 +18,12 @@ export default function confirmAndDeleteEntriesAction({
 		successMessage,
 		title,
 	},
+	errorMessage,
 	items,
 	loadData,
 }: {
 	confirmationMessage: ConfirmationMessage;
+	errorMessage?: string;
 	items: DeletableEntries;
 	loadData?: () => void;
 }) {
@@ -69,9 +71,11 @@ export default function confirmAndDeleteEntriesAction({
 					}
 					else {
 						openToast({
-							message: Liferay.Language.get(
-								'an-unexpected-error-occurred'
-							),
+							message:
+								errorMessage ||
+								Liferay.Language.get(
+									'an-unexpected-error-occurred'
+								),
 							type: 'danger',
 						});
 					}
